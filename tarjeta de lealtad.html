@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tarjeta de Lealtad Digital</title>
+    <style>
+        :root {
+            --primary-color: #FFD700; /* Amarillo Estrella */
+            --secondary-color: #FF6B6B; /* Color Mejillas/Botón */
+            --bg-color: #FFF9F0; /* Fondo crema suave */
+            --text-color: #4A4A4A;
+            --stroke-color: #000000;
+            --card-bg: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none; /* Evita selección de texto en móvil */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Contenedor Principal estilo Tarjeta Física */
+        .loyalty-card {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 380px;
+            padding: 30px 20px;
+            border-radius: 25px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 2px solid #F0E6D2;
+            position: relative;
+            overflow: hidden;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: var(--text-color);
+        }
+
+        p.subtitle {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        /* Grid de Estrellas */
+        .stars-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 arriba */
+            gap: 15px;
+            justify-items: center;
+            margin-bottom: 15px;
+        }
+        
+        /* Ajuste para las últimas 2 estrellas centradas */
+        .stars-container .star-wrapper:nth-child(4),
+        .stars-container .star-wrapper:nth-child(5) {
+            grid-column: auto;
+        }
+        
+        /* Contenedor inferior para centrar las últimas 2 */
+        .stars-bottom-row {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+        }
+
+        /* Estilos del SVG de la Estrella */
+        .star-wrapper {
+            width: 80px;
+            height: 80px;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .star-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* Estados de la Estrella */
+        .star-path {
+            fill: #E0E0E0; /* Gris apagado cuando está vacía */
+            stroke: var(--stroke-color);
+            stroke-width: 2.5;
+            stroke-linejoin: round;
+            stroke-linecap: round;
+            transition: fill 0.4s ease;
+        }
+
+        .star-face {
+            opacity: 0; /* Oculta la cara por defecto */
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            transform-origin: center;
+            transform: scale(0.5);
+        }
+
+        /* Clase Activa (Estrella llena) */
+        .star-wrapper.active {
+            transform: scale(1.1);
+        }
+
+        .star-wrapper.active .star-path {
+            fill: var(--primary-color); /* Amarillo al activarse */
+        }
+
+        .star-wrapper.active .star-face {
+            opacity: 1; /* Muestra la cara */
+            transform: scale(1);
+        }
+
+        /* Botón de Acción */
+        .btn-add {
+            margin-top: 30px;
+            background-color: var(--text-color);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background-color 0.2s;
+            width: 80%;
+        }
+
+        .btn-add:active {
+            transform: scale(0.95);
+        }
+
+        /* Modal de Recompensa */
+        .reward-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .reward-overlay.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .reward-content h2 {
+            font-size: 2rem;
+            color: var(--secondary-color);
+            margin-bottom: 10px;
+        }
+
+        .coupon-box {
+            background: #f8f8f8;
+            border: 2px dashed var(--secondary-color);
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 20px 0;
+            border-radius: 10px;
+            color: var(--text-color);
+        }
+
+        .btn-reset {
+            margin-top: 20px;
+            background: transparent;
+            border: 1px solid #ccc;
+            padding: 10px 20px;
+            border-radius: 20px;
+            color: #666;
+            cursor: pointer;
+        }
+
+        /* Animación de confeti simple */
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="loyalty-card">
+        <h1>Mi Tarjeta de Puntos</h1>
+        <p class="subtitle">¡Junta 5 estrellas y gana un premio!</p>
+
+        <div class="stars-container" id="starsGridTop">
+            </div>
+        <div class="stars-bottom-row" id="starsGridBottom">
+            </div>
+
+        <button class="btn-add" onclick="addStamp()">Agregar Sello</button>
+        <p style="font-size: 0.8rem; color: #ccc; margin-top: 15px;">Progreso guardado automáticamente</p>
+    </div>
+
+    <div class="reward-overlay" id="rewardModal">
+        <div class="reward-content">
+            <div style="width: 150px; height: 150px; margin: 0 auto;">
+                <svg viewBox="0 0 100 100" class="star-svg active">
+                    <use href="#star-def"></use>
+                </svg>
+            </div>
+            <h2>¡Felicidades!</h2>
+            <p>Has completado tu tarjeta.</p>
+            <p>Tu código de descuento es:</p>
+            <div class="coupon-box">ESTRELLA20</div>
+            <p style="font-size: 0.8rem; color: #888;">Muestra este código al vendedor.</p>
+            <button class="btn-reset" onclick="resetCard()">Empezar nueva tarjeta</button>
+        </div>
+    </div>
+
+    <svg style="display: none;">
+        <symbol id="star-def" viewBox="0 0 100 100">
+            <path class="star-path" d="M50 5 L63 35 L95 38 L70 60 L78 92 L50 75 L22 92 L30 60 L5 38 L37 35 Z" stroke-linejoin="round" stroke-width="4" />
+            
+            <g class="star-face">
+                <path d="M35 45 Q40 50 45 45" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" />
+                <path d="M55 45 Q60 50 65 45" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" />
+                
+                <path d="M36 46 L34 43 M40 49 L39 52 M44 46 L46 43" stroke="#000" stroke-width="1.5" />
+                <path d="M56 46 L54 43 M60 49 L59 52 M64 46 L66 43" stroke="#000" stroke-width="1.5" />
+
+                <circle cx="32" cy="55" r="5" fill="#FF6B6B" opacity="0.8" />
+                <circle cx="68" cy="55" r="5" fill="#FF6B6B" opacity="0.8" />
+
+                <path d="M42 60 Q50 65 58 60" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round" />
+            </g>
+        </symbol>
+    </svg>
+
+    <script>
+        // Configuración
+        const MAX_STAMPS = 5;
+        const SECRET_PIN = "1234"; // PIN de seguridad
+        const STORAGE_KEY = "loyalty_card_progress";
+
+        // Elementos del DOM
+        const gridTop = document.getElementById('starsGridTop');
+        const gridBottom = document.getElementById('starsGridBottom');
+        const rewardModal = document.getElementById('rewardModal');
+
+        // Estado inicial
+        let currentStamps = 0;
+
+        // Inicializar
+        function init() {
+            // Cargar datos guardados
+            const savedStamps = localStorage.getItem(STORAGE_KEY);
+            if (savedStamps) {
+                currentStamps = parseInt(savedStamps, 10);
+            }
+
+            renderStars();
+            checkReward();
+        }
+
+        // Renderizar las estrellas
+        function renderStars() {
+            gridTop.innerHTML = '';
+            gridBottom.innerHTML = '';
+
+            for (let i = 1; i <= MAX_STAMPS; i++) {
+                const isActive = i <= currentStamps;
+                const starHTML = `
+                    <div class="star-wrapper ${isActive ? 'active' : ''}" id="star-${i}">
+                        <svg class="star-svg" viewBox="0 0 100 100">
+                            <use href="#star-def"></use>
+                        </svg>
+                    </div>
+                `;
+
+                // Distribución: 3 arriba, 2 abajo
+                if (i <= 3) {
+                    gridTop.innerHTML += starHTML;
+                } else {
+                    gridBottom.innerHTML += starHTML;
+                }
+            }
+        }
+
+        // Función Principal: Agregar Sello
+        function addStamp() {
+            if (currentStamps >= MAX_STAMPS) {
+                checkReward(); // Si ya está lleno, solo muestra el premio
+                return;
+            }
+
+            // Solicitar PIN
+            const pin = prompt("Por favor, ingrese el PIN del vendedor para validar el sello:");
+
+            if (pin === SECRET_PIN) {
+                currentStamps++;
+                saveProgress();
+                
+                // Animación visual de la nueva estrella
+                renderStars();
+                const newStar = document.getElementById(`star-${currentStamps}`);
+                newStar.style.animation = "pop 0.3s ease";
+                
+                // Verificar si ganó
+                setTimeout(() => {
+                    checkReward();
+                }, 500); // Pequeña pausa para ver la animación
+            } else if (pin !== null) {
+                alert("PIN incorrecto. Intente nuevamente.");
+            }
+        }
+
+        // Verificar si se completó la tarjeta
+        function checkReward() {
+            if (currentStamps >= MAX_STAMPS) {
+                rewardModal.classList.add('show');
+                createConfetti();
+            } else {
+                rewardModal.classList.remove('show');
+            }
+        }
+
+        // Guardar en LocalStorage
+        function saveProgress() {
+            localStorage.setItem(STORAGE_KEY, currentStamps);
+        }
+
+        // Reiniciar tarjeta (después de cobrar el premio)
+        function resetCard() {
+            const confirmReset = confirm("¿El cliente ha canjeado su premio? Esto reiniciará la tarjeta a 0.");
+            if (confirmReset) {
+                currentStamps = 0;
+                saveProgress();
+                renderStars();
+                rewardModal.classList.remove('show');
+            }
+        }
+
+        // Efecto extra: Confeti simple (opcional pero bonito)
+        function createConfetti() {
+            // Solo una función visual simple, se podría expandir con canvas
+            console.log("¡Felicidades!"); 
+        }
+
+        // Arrancar la app
+        init();
+
+    </script>
+</body>
+</html>
